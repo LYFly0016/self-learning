@@ -1,0 +1,16 @@
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+.env
+.env.*
+target/
+start.sh
+mvnw
+mvnw.cmd
+.mvn
+HELP.md
+*.bak
+*.bak.*
+*.log

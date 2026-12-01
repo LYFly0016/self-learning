@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>70 城房价指数 - 巴南房价云监控</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/cloud/house-price/index.html"><span class="brand-mark">房</span><span>巴南房价云监控</span></a>
+    <nav><a href="/cloud/house-price/index.html">首页</a><a class="active" href="/cloud/house-price/real-house-price.html">70 城指数</a><a href="/cloud/house-price/house-price.html">测试数据</a><a href="/notes/cloud">云端专项</a></nav>
+    <div class="top-actions"><a class="button button-ghost" href="/cloud/house-price/login.html" id="loginLink">登录</a><a class="button button-primary" href="/cloud/house-price/register.html" id="registerLink">免费注册</a><span id="userArea" class="user-area hidden"></span></div>
+  </header>
+  <main class="container page-content">
+    <div class="page-title-row">
+      <div>
+        <span class="eyebrow">NATIONAL BUREAU OF STATISTICS</span>
+        <h1>70 个大中城市房价指数</h1>
+        <p>国家统计局最新月度数据 · 新建商品住宅与二手住宅销售价格指数</p>
+      </div>
+      <span class="data-tag"><i></i> 官方数据</span>
+    </div>
+    <section class="query-panel">
+      <div class="query-heading">
+        <div>
+          <h2 id="monthTitle">正在加载最新月份…</h2>
+          <p>指数说明：上月=100 表示环比，上年同月=100 表示同比；高于 100 为上涨，低于 100 为下跌。</p>
+        </div>
+        <button id="refreshButton" class="button button-ghost" type="button">↻ 刷新数据</button>
+      </div>
+      <form id="filterForm" class="filter-row">
+        <label class="search-field"><span>⌕</span><input id="cityKeyword" placeholder="搜索城市，例如：重庆" autocomplete="off"></label>
+        <button class="button button-primary" type="submit">查询</button>
+        <button class="button button-ghost" id="clearButton" type="button">清空</button>
+      </form>
+      <div class="table-meta"><span id="resultCount">正在加载数据…</span><span id="sourceMeta">数据来源：国家统计局</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>城市</th><th>新建商品住宅 · 环比</th><th>新建商品住宅 · 同比</th><th>二手住宅 · 环比</th><th>二手住宅 · 同比</th></tr>
+          </thead>
+          <tbody id="priceRows"><tr><td colspan="5" class="empty-cell">正在加载，请稍候…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="tableMessage" class="table-message hidden" role="status"></div>
+    </section>
+    <div class="notice">
+      <span class="notice-icon">i</span>
+      <div>
+        <strong>关于数据</strong>
+        <p>数据来源：<a class="source-link" href="https://data.stats.gov.cn/" target="_blank" rel="noopener noreferrer">国家统计局</a>《70 个大中城市商品住宅销售价格变动情况》。页面展示的是价格指数，不是具体房源成交价或元/㎡。后端缓存 6 小时，并保留本地测试数据接口 <code>/api/house-prices</code>。</p>
+      </div>
+    </div>
+    <footer class="footer"><span>© 2026 巴南房价云监控 · 云端实践项目</span><span><a href="/notes/cloud">云端专项</a> · <a href="/cloud/house-price/index.html">返回 Demo 首页</a></span></footer>
+  </main>
+  <script src="/js/auth.js"></script>
+  <script src="/js/real-house-price.js"></script>
+  <script>HousePriceAuth.refreshHeader(); RealHousePricePage.init();</script>
+</body>
+</html>

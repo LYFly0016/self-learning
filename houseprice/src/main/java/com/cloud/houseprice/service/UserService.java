@@ -1,5 +1,7 @@
 package com.cloud.houseprice.service;
 
+import com.cloud.houseprice.common.BusinessException;
+import com.cloud.houseprice.common.ErrorCode;
 import com.cloud.houseprice.entity.User;
 import com.cloud.houseprice.repository.UserRepository;
 
@@ -52,7 +54,8 @@ public class UserService {
         if (user == null
                 || user.getUsername() == null
                 || user.getPasswordHash() == null) {
-            throw new IllegalArgumentException(
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
                     "username and password are required");
         }
 
@@ -63,7 +66,8 @@ public class UserService {
         String password = user.getPasswordHash();
 
         if (!username.matches("[a-z0-9_]{3,50}")) {
-            throw new IllegalArgumentException(
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
                     "username must be 3-50 letters, numbers or underscores");
         }
 
@@ -71,12 +75,14 @@ public class UserService {
                 password.getBytes(StandardCharsets.UTF_8).length;
 
         if (passwordBytes < 8 || passwordBytes > 72) {
-            throw new IllegalArgumentException(
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
                     "password must be 8-72 UTF-8 bytes");
         }
 
         if (userRepository.findByUsername(username).isPresent()) {
-            throw new IllegalArgumentException(
+            throw new BusinessException(
+                    ErrorCode.CONFLICT,
                     "username already exists");
         }
 
@@ -90,7 +96,8 @@ public class UserService {
             return userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             // 并发注册时，数据库唯一索引仍然是最终防线。
-            throw new IllegalArgumentException(
+            throw new BusinessException(
+                    ErrorCode.CONFLICT,
                     "username already exists", e);
         }
     }
@@ -117,7 +124,8 @@ public class UserService {
                     .toLowerCase(Locale.ROOT);
 
             if (!username.matches("[a-z0-9_]{3,50}")) {
-                throw new IllegalArgumentException(
+                throw new BusinessException(
+                        ErrorCode.BAD_REQUEST,
                         "invalid username");
             }
 
@@ -126,7 +134,8 @@ public class UserService {
 
             if (another != null
                     && !another.getId().equals(existing.getId())) {
-                throw new IllegalArgumentException(
+                throw new BusinessException(
+                        ErrorCode.CONFLICT,
                         "username already exists");
             }
 
@@ -142,7 +151,8 @@ public class UserService {
                     .getBytes(StandardCharsets.UTF_8).length;
 
             if (passwordBytes < 8 || passwordBytes > 72) {
-                throw new IllegalArgumentException(
+                throw new BusinessException(
+                        ErrorCode.BAD_REQUEST,
                         "password must be 8-72 UTF-8 bytes");
             }
 

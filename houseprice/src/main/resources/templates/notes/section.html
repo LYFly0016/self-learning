@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${section.title() + ' · Cloudfly学习总结'}">板块 · Cloudfly学习总结</title>
+  <meta name="description" th:content="${section.description()}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header th:replace="~{fragments/site :: header(${activeSection})}"></header>
+
+<main>
+  <section class="page-hero" th:classappend="${' page-' + section.key()}">
+    <div class="container">
+      <div class="page-hero-icon" th:text="${section.icon()}">◈</div>
+      <span class="eyebrow" th:text="${section.subtitle()}">SUBTITLE</span>
+      <h1 th:text="${section.title()}">板块</h1>
+      <p th:text="${section.description()}">描述</p>
+      <div class="topic-row">
+        <span class="chip" th:each="topic : ${section.topics()}" th:text="${topic}">topic</span>
+      </div>
+      <div class="page-hero-meta">
+        <span th:text="${#lists.size(notes) + ' 篇笔记'}">0 篇笔记</span>
+        <span>持续更新中</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section-layout">
+    <div class="notes-list">
+      <div class="section-head">
+        <span class="eyebrow">NOTES</span>
+        <h2>全部笔记</h2>
+      </div>
+
+      <a class="article-card" th:each="note : ${notes}" th:href="${note.url()}">
+        <div class="article-meta">
+          <time th:text="${note.date()}">2026-01-01</time>
+          <span th:text="${note.sectionTitle()}">板块</span>
+        </div>
+        <h3 th:text="${note.title()}">标题</h3>
+        <p th:text="${note.summary()}">摘要</p>
+        <div class="note-tags">
+          <span class="tag" th:each="tag : ${note.tags()}" th:text="${tag}">tag</span>
+        </div>
+        <span class="note-arrow">阅读全文 →</span>
+      </a>
+
+      <div class="empty-state" th:if="${#lists.isEmpty(notes)}">
+        <strong>这个板块还在整理中</strong>
+        <p>学习笔记会陆续补充到这里。</p>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>学习路线</h3>
+        <ul class="sidebar-list">
+          <li th:each="topic : ${section.topics()}" th:text="${topic}">topic</li>
+        </ul>
+      </div>
+
+      <div class="sidebar-card" th:if="${section.demoUrl() != null}">
+        <h3>云端 Demo</h3>
+        <p>房价数据查询 + 国家统计局 70 城指数，完整部署在 Docker + Nginx + HTTPS 上。</p>
+        <a class="button button-primary button-full" th:href="${section.demoUrl()}">打开 Demo →</a>
+      </div>
+
+      <div class="sidebar-card">
+        <h3>关于这个板块</h3>
+        <p th:text="${section.description()}">描述</p>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer th:replace="~{fragments/site :: footer}"></footer>
+<script src="/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${note.title() + ' · ' + note.sectionTitle() + ' · Cloudfly学习总结'}">文章 · Cloudfly学习总结</title>
+  <meta name="description" th:content="${note.summary()}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header th:replace="~{fragments/site :: header(${activeSection})}"></header>
+
+<main class="article-main">
+  <div class="container article-shell">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a><span>/</span>
+      <a th:href="${'/notes/' + note.section()}" th:text="${note.sectionTitle()}">板块</a><span>/</span>
+      <span th:text="${note.title()}">文章</span>
+    </nav>
+
+    <article>
+      <header class="article-header">
+        <div class="article-meta">
+          <time th:text="${note.date()}">2026-01-01</time>
+          <span th:text="${note.sectionTitle()}">板块</span>
+        </div>
+        <h1 th:text="${note.title()}">标题</h1>
+        <p class="article-summary" th:text="${note.summary()}">摘要</p>
+        <div class="note-tags">
+          <span class="tag" th:each="tag : ${note.tags()}" th:text="${tag}">tag</span>
+        </div>
+      </header>
+
+      <div class="prose" th:utext="${note.html()}">正文</div>
+
+      <footer class="article-footer">
+        <a class="back-link" th:href="${'/notes/' + note.section()}">
+          ← 返回 <span th:text="${note.sectionTitle()}">板块</span>
+        </a>
+      </footer>
+    </article>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/site :: footer}"></footer>
+<script src="/js/site.js"></script>
+</body>
+</html>

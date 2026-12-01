@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cloudfly学习总结 · Android Framework / AI / 云端开发</title>
+  <meta name="description" content="Cloud 的个人学习博客，记录 Android Framework、AI 与云端开发的学习路径、项目实践和踩坑复盘。">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header th:replace="~{fragments/site :: header('home')}"></header>
+
+<main>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">CLOUDFLY LEARNING NOTES</span>
+        <h1>把学习沉淀成<br><span>可复用的知识体系</span></h1>
+        <p class="hero-subtitle"
+           th:text="${tagline} + '。记录 Android Framework、AI 与云端开发的学习路径、项目实践和踩坑复盘。'">
+          本人学习博客总结。记录 Android Framework、AI 与云端开发的学习路径、项目实践和踩坑复盘。
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="/notes/cloud">浏览云端笔记 <span>→</span></a>
+          <a class="button button-ghost" href="/cloud/house-price/index.html">查看云端 Demo</a>
+          <a class="text-link" th:href="${github}" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><strong th:text="${totalNotes}">14</strong><span>篇笔记</span></div>
+          <div class="stat"><strong>4</strong><span>个学习板块</span></div>
+          <div class="stat"><strong>1</strong><span>个云端项目</span></div>
+        </div>
+      </div>
+
+      <div class="hero-panel" aria-label="学习状态">
+        <div class="terminal-bar">
+          <span></span><span></span><span></span>
+          <em>cloudfly@learning</em>
+        </div>
+        <div class="terminal-body">
+          <div class="terminal-line"><span class="prompt">$</span> whoami</div>
+          <div class="terminal-output">Cloud · <span th:text="${tagline}">本人学习博客总结</span></div>
+
+          <div class="terminal-line"><span class="prompt">$</span> focus</div>
+          <div class="terminal-output">Android Framework / AI / Cloud</div>
+
+          <div class="terminal-line"><span class="prompt">$</span> latest --limit 1</div>
+          <div class="terminal-output latest" th:if="${!#lists.isEmpty(latestNotes)}"
+               th:text="${latestNotes[0].title()}">最新笔记</div>
+          <div class="terminal-output latest" th:if="${#lists.isEmpty(latestNotes)}">笔记整理中...</div>
+
+          <div class="terminal-line"><span class="prompt">$</span> status</div>
+          <div class="terminal-output"><span class="status-dot"></span> learning in public</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="tracks">
+    <div class="section-head">
+      <span class="eyebrow">LEARNING TRACKS</span>
+      <h2>四个持续更新的学习板块</h2>
+      <p>按方向整理学习路线、源码笔记和项目实践，持续补充中。</p>
+    </div>
+
+    <div class="track-grid">
+      <a class="track-card"
+         th:each="section : ${sections}"
+         th:href="${'/notes/' + section.key()}"
+         th:classappend="${' track-' + section.key()}">
+        <div class="track-top">
+          <span class="track-icon" th:text="${section.icon()}">◈</span>
+          <span class="track-count" th:text="${counts[section.key()] + ' 篇笔记'}">0 篇笔记</span>
+        </div>
+        <h3 th:text="${section.title()}">板块</h3>
+        <span class="track-subtitle" th:text="${section.subtitle()}">Subtitle</span>
+        <p th:text="${section.description()}">描述</p>
+        <div class="track-topics">
+          <span class="chip" th:each="topic : ${section.topics()}" th:text="${topic}">topic</span>
+        </div>
+        <span class="track-link">查看板块 <b>→</b></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section container" id="notes">
+    <div class="section-head section-head-row">
+      <div>
+        <span class="eyebrow">RECENT NOTES</span>
+        <h2>最近更新</h2>
+        <p>从最近的笔记开始，看看我在学什么。</p>
+      </div>
+      <a class="text-link" href="/notes/cloud">全部云端笔记 →</a>
+    </div>
+
+    <div class="notes-grid" th:if="${!#lists.isEmpty(latestNotes)}">
+      <a class="note-card" th:each="note : ${latestNotes}" th:href="${note.url()}">
+        <div class="note-meta">
+          <span class="note-section" th:text="${note.sectionTitle()}">板块</span>
+          <time th:text="${note.date()}">2026-01-01</time>
+        </div>
+        <h3 th:text="${note.title()}">标题</h3>
+        <p th:text="${note.summary()}">摘要</p>
+        <div class="note-tags">
+          <span class="tag" th:each="tag : ${note.tags()}" th:text="${tag}">tag</span>
+        </div>
+        <span class="note-arrow">阅读 →</span>
+      </a>
+    </div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(latestNotes)}">
+      <strong>笔记整理中</strong>
+      <p>很快会在这里看到第一批学习记录。</p>
+    </div>
+  </section>
+
+  <section class="section container" id="project">
+    <div class="project-card">
+      <div class="project-copy">
+        <span class="eyebrow light">CLOUD PRACTICE</span>
+        <h2>房价数据 Demo</h2>
+        <p>一个完整的云端实践：Spring Boot + MySQL + Redis，接入国家统计局 70 城房价指数，包含登录会话、限流、统一错误响应、Docker、Nginx、HTTPS、健康检查与资源限制。</p>
+        <div class="project-tech">
+          <span>Spring Boot</span><span>MySQL</span><span>Redis</span>
+          <span>Docker</span><span>Nginx</span><span>HTTPS</span>
+        </div>
+        <div class="project-actions">
+          <a class="button button-light" href="/cloud/house-price/index.html">进入 Demo →</a>
+          <a class="text-link light" href="/notes/cloud">查看云端笔记 →</a>
+        </div>
+      </div>
+
+      <div class="project-visual" aria-hidden="true">
+        <div class="project-line"><span>GET</span> /api/house-prices/real</div>
+        <div class="project-line muted">200 OK · 国家统计局</div>
+        <div class="project-line"><span>month</span> 2026-10</div>
+        <div class="project-line"><span>cities</span> 71</div>
+        <div class="project-line muted">docker compose · nginx · https</div>
+        <div class="project-glow"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="about">
+    <div class="about-card">
+      <div class="about-mark">C</div>
+      <div class="about-copy">
+        <span class="eyebrow">ABOUT</span>
+        <h2>你好，我是 <span th:text="${nickname}">Cloud</span></h2>
+        <p th:text="${tagline} + '。持续学习 Android Framework、AI 与云端开发，把过程整理成可复用的笔记。'">
+          本人学习博客总结。持续学习 Android Framework、AI 与云端开发。
+        </p>
+        <div class="about-tags">
+          <span>安卓 Framework</span><span>AI</span><span>云端开发</span>
+        </div>
+      </div>
+      <div class="about-links">
+        <a th:href="${github}" target="_blank" rel="noopener">GitHub ↗</a>
+        <a th:href="|mailto:${email}|">Email ↗</a>
+        <a href="/notes/cloud">云端笔记 →</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer th:replace="~{fragments/site :: footer}"></footer>
+<script src="/js/site.js"></script>
+</body>
+</html>

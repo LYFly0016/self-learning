@@ -51,7 +51,7 @@
       logout.textContent = "退出";
       logout.addEventListener("click", async () => {
         try { await request("/api/auth/logout", { method: "POST" }); } catch (_) {}
-        window.location.href = "/index.html";
+        window.location.href = "/cloud/house-price/index.html";
       });
       userArea.append(greeting, logout);
     } catch (_) {
@@ -70,8 +70,8 @@
       setLoading(form, true, "登录账号 →");
       try {
         await request("/api/auth/login", { method: "POST", headers: jsonHeaders, body: JSON.stringify({ username, password }) });
-        showMessage(form, "登录成功，正在进入房价查询…", "success");
-        window.location.href = "/house-price.html";
+        showMessage(form, "登录成功，正在进入 70 城房价指数…", "success");
+        window.location.href = "/cloud/house-price/real-house-price.html";
       } catch (error) {
         showMessage(form, error.message || "登录失败，请检查账号和密码");
       } finally {
@@ -103,7 +103,7 @@
         if (nickname) payload.nickname = nickname;
         await request("/api/auth/register", { method: "POST", headers: jsonHeaders, body: JSON.stringify(payload) });
         showMessage(form, "注册成功，请登录。", "success");
-        window.setTimeout(() => { window.location.href = "/login.html"; }, 700);
+        window.setTimeout(() => { window.location.href = "/cloud/house-price/login.html"; }, 700);
       } catch (error) {
         showMessage(form, error.message || "注册失败，请稍后重试");
       } finally {

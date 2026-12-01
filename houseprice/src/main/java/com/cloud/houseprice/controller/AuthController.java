@@ -1,5 +1,7 @@
 package com.cloud.houseprice.controller;
 
+import com.cloud.houseprice.common.BusinessException;
+import com.cloud.houseprice.common.ErrorCode;
 import com.cloud.houseprice.dto.LoginRequest;
 import com.cloud.houseprice.dto.RegisterRequest;
 import com.cloud.houseprice.dto.UserResponse;
@@ -9,11 +11,13 @@ import com.cloud.houseprice.service.UserService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -25,6 +29,7 @@ import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "用户认证", description = "用户注册、登录与会话管理")
 public class AuthController {
 
     private static final String COOKIE_NAME = "SESSION_ID";
@@ -56,8 +61,9 @@ public class AuthController {
      * 用户注册
      */
     @PostMapping("/register")
+    @Operation(summary = "用户注册")
     public UserResponse register(
-            @RequestBody RegisterRequest request,
+            @Valid @RequestBody RegisterRequest request,
             HttpServletRequest httpRequest) {
 
         // IP 级别注册限流
@@ -69,15 +75,9 @@ public class AuthController {
                 rateKey, REGISTER_WINDOW_SECONDS);
 
         if (attempts > REGISTER_MAX_REQUESTS) {
-            throw new ResponseStatusException(
-                    HttpStatus.TOO_MANY_REQUESTS,
+            throw new BusinessException(
+                    ErrorCode.TOO_MANY_REQUESTS,
                     "too many registration attempts, try again later");
-        }
-
-        if (request == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "request body is required");
         }
 
         // 用户名统一转小写
@@ -86,54 +86,26 @@ public class AuthController {
 
         String password = request.getPassword();
 
-        String nickname = request.getNickname();
+        String nickname = normalizeNickname(
+                request.getNickname());
 
-        if (username == null
-                || !username.matches("[a-z0-9_]{3,50}")) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "username must be 3-50 letters, numbers or underscores");
-        }
-
-        validatePassword(password);
-
-        if (nickname != null) {
-            nickname = nickname.trim();
-
-            if (nickname.length() > 50) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "nickname must be at most 50 characters");
-            }
-
-            if (nickname.isEmpty()) {
-                nickname = null;
-            }
-        }
+        // @Size 按字符计数，BCrypt 实际限制为 72 个 UTF-8 字节
+        validatePasswordBytes(password);
 
         User user = new User();
         user.setUsername(username);
         user.setPasswordHash(password);
         user.setNickname(nickname);
 
-        try {
-            return UserResponse.from(
-                    userService.create(user));
-
-        } catch (IllegalArgumentException
-                 | DataIntegrityViolationException e) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "username already exists");
-        }
+        return UserResponse.from(
+                userService.create(user));
     }
 
     /**
      * 用户登录
      */
     @PostMapping("/login")
+    @Operation(summary = "用户登录")
     public UserResponse login(
             @RequestBody LoginRequest request,
             HttpServletRequest httpRequest,
@@ -149,15 +121,9 @@ public class AuthController {
                 requestRateKey, LOGIN_WINDOW_SECONDS);
 
         if (requestCount > LOGIN_MAX_REQUESTS) {
-            throw new ResponseStatusException(
-                    HttpStatus.TOO_MANY_REQUESTS,
+            throw new BusinessException(
+                    ErrorCode.TOO_MANY_REQUESTS,
                     "too many login requests, try again later");
-        }
-
-        if (request == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "request body is required");
         }
 
         String username = normalizeUsername(
@@ -168,8 +134,8 @@ public class AuthController {
         if (username == null
                 || !username.matches("[a-z0-9_]{3,50}")) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
                     "invalid username");
         }
 
@@ -183,8 +149,8 @@ public class AuthController {
                 failureRateKey);
 
         if (failures >= LOGIN_MAX_FAILURES) {
-            throw new ResponseStatusException(
-                    HttpStatus.TOO_MANY_REQUESTS,
+            throw new BusinessException(
+                    ErrorCode.TOO_MANY_REQUESTS,
                     "too many failed login attempts, try again later");
         }
 
@@ -196,8 +162,8 @@ public class AuthController {
             redisService.incrementWithExpiry(
                     failureRateKey, LOGIN_WINDOW_SECONDS);
 
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED,
                     "username or password incorrect");
         }
 
@@ -235,6 +201,8 @@ public class AuthController {
      * 获取当前登录用户
      */
     @GetMapping("/me")
+    @Operation(summary = "获取当前登录用户")
+    @SecurityRequirement(name = "SessionCookie")
     public UserResponse me(
             @CookieValue(
                     name = COOKIE_NAME,
@@ -242,16 +210,16 @@ public class AuthController {
             String sessionId) {
 
         if (sessionId == null || sessionId.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED,
                     "not logged in");
         }
 
         String userId = redisService.getSession(sessionId);
 
         if (userId == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED,
                     "session expired or invalid");
         }
 
@@ -262,8 +230,8 @@ public class AuthController {
         } catch (NumberFormatException e) {
             redisService.deleteSession(sessionId);
 
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED,
                     "invalid session");
         }
 
@@ -272,8 +240,8 @@ public class AuthController {
         if (user == null) {
             redisService.deleteSession(sessionId);
 
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED,
                     "user not found");
         }
 
@@ -284,6 +252,7 @@ public class AuthController {
      * 退出登录
      */
     @PostMapping("/logout")
+    @Operation(summary = "退出登录")
     public String logout(
             @CookieValue(
                     name = COOKIE_NAME,
@@ -325,24 +294,32 @@ public class AuthController {
     }
 
     /**
-     * 注册密码校验
-     * BCrypt 最多处理 72 个 UTF-8 字节。
+     * 昵称标准化：去除首尾空白，空字符串转为 null。
      */
-    private void validatePassword(String password) {
+    private String normalizeNickname(String nickname) {
 
-        if (password == null || password.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "password is required");
+        if (nickname == null) {
+            return null;
         }
+
+        String trimmed = nickname.trim();
+
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /**
+     * BCrypt 最多处理 72 个 UTF-8 字节。
+     * 字符数下限由 @Size 保证，这里额外校验字节上限。
+     */
+    private void validatePasswordBytes(String password) {
 
         int bytes = password.getBytes(
                 StandardCharsets.UTF_8).length;
 
-        if (bytes < 8 || bytes > 72) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "password must be 8-72 UTF-8 bytes");
+        if (bytes > 72) {
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
+                    "password must be at most 72 UTF-8 bytes");
         }
     }
 
@@ -353,8 +330,8 @@ public class AuthController {
     private void validateLoginPassword(String password) {
 
         if (password == null || password.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
                     "password is required");
         }
 
@@ -362,8 +339,8 @@ public class AuthController {
                 StandardCharsets.UTF_8).length;
 
         if (bytes > 72) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST,
                     "password is too long");
         }
     }

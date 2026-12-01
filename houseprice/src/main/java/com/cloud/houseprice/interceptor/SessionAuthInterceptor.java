@@ -5,11 +5,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
-
+/**
+ * 会话认证拦截器。
+ * 认证失败时直接抛出 ResponseStatusException，
+ * 由 GlobalExceptionHandler 统一输出错误响应。
+ */
 @Component
 public class SessionAuthInterceptor implements HandlerInterceptor {
 
@@ -26,7 +31,7 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
     public boolean preHandle(
             HttpServletRequest request,
             HttpServletResponse response,
-            Object handler) throws Exception {
+            Object handler) {
 
         // 1. 从请求 Cookie 中获取会话 ID
         String sessionId = null;
@@ -45,7 +50,9 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
         if (sessionId == null
                 || sessionId.isBlank()
                 || sessionId.length() > 128) {
-            return unauthorized(response);
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "请先登录");
         }
 
         // 3. 检查 Redis 中对应的会话是否仍然存在
@@ -53,25 +60,12 @@ public class SessionAuthInterceptor implements HandlerInterceptor {
                 .get(SESSION_KEY_PREFIX + sessionId);
 
         if (sessionValue == null || sessionValue.isBlank()) {
-            return unauthorized(response);
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "会话已失效，请重新登录");
         }
 
         // 4. 会话有效，继续执行 Controller
         return true;
-    }
-
-    private boolean unauthorized(HttpServletResponse response)
-            throws IOException {
-
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setCharacterEncoding("UTF-8");
-        response.setContentType("application/json;charset=UTF-8");
-        response.setHeader("Cache-Control", "no-store");
-
-        response.getWriter().write(
-                "{\"error\":\"UNAUTHORIZED\",\"message\":\"请先登录\"}"
-        );
-
-        return false;
     }
 }

@@ -67,7 +67,7 @@
     try {
       const response = await fetch("/api/house-prices", { credentials: "same-origin" });
       if (response.status === 401) {
-        window.location.replace("/login.html");
+        window.location.replace("/cloud/house-price/login.html");
         return;
       }
       if (!response.ok) throw new Error(`接口请求失败（HTTP ${response.status}）`);

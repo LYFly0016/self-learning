@@ -8,17 +8,17 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/index.html"><span class="brand-mark">房</span><span>巴南房价云监控</span></a>
-    <nav><a class="active" href="/index.html">首页</a><a href="/house-price.html">房价查询</a></nav>
-    <div class="top-actions"><a class="button button-ghost" href="/login.html" id="loginLink">登录</a><a class="button button-primary" href="/register.html" id="registerLink">免费注册</a><span id="userArea" class="user-area hidden"></span></div>
+    <a class="brand" href="/cloud/house-price/index.html"><span class="brand-mark">房</span><span>巴南房价云监控</span></a>
+    <nav><a class="active" href="/cloud/house-price/index.html">首页</a><a href="/cloud/house-price/real-house-price.html">70 城指数</a><a href="/cloud/house-price/house-price.html">测试数据</a><a href="/notes/cloud">云端专项</a></nav>
+    <div class="top-actions"><a class="text-link" href="/">← Cloudfly学习总结</a><a class="button button-ghost" href="/cloud/house-price/login.html" id="loginLink">登录</a><a class="button button-primary" href="/cloud/house-price/register.html" id="registerLink">免费注册</a><span id="userArea" class="user-area hidden"></span></div>
   </header>
   <main class="container">
     <section class="hero">
       <div class="hero-copy">
         <span class="eyebrow">CHONGQING · BANAN</span>
         <h1>看懂巴南二手房价格<br><span>让每一次判断都有数据依据</span></h1>
-        <p>集中查看小区价格、区域行情与历史变化。当前展示的是项目数据库中的演示数据，后续可接入真实采集数据。</p>
-        <div class="hero-actions"><a class="button button-primary button-large" href="/house-price.html">开始查询 <span aria-hidden="true">→</span></a><a class="text-link" href="#features">了解平台 <span aria-hidden="true">↓</span></a></div>
+        <p>集中查看小区价格、区域行情与历史变化。支持本地演示数据，以及国家统计局 70 个大中城市真实房价指数。</p>
+        <div class="hero-actions"><a class="button button-primary button-large" href="/cloud/house-price/real-house-price.html">查看真实指数 <span aria-hidden="true">→</span></a><a class="text-link" href="/cloud/house-price/house-price.html">查看测试数据 <span aria-hidden="true">→</span></a></div>
         <div class="hero-note"><span class="status-dot"></span> 云端服务 · 数据持续完善中</div>
       </div>
       <div class="hero-visual" aria-label="房价数据概览示意">
@@ -30,12 +30,12 @@
     </section>
     <section class="section-head" id="features"><div><span class="eyebrow">WHAT YOU CAN DO</span><h2>把房价信息整理得更清楚</h2><p>先打通用户体系和查询流程，再逐步完善数据分析能力。</p></div></section>
     <section class="feature-grid">
-      <a class="feature-card" href="/house-price.html"><div class="feature-icon blue">⌕</div><h3>房价查询</h3><p>按区域、小区查看数据库中的房价记录。</p><span class="card-link">进入查询 <b>→</b></span></a>
+      <a class="feature-card" href="/cloud/house-price/real-house-price.html"><div class="feature-icon blue">⌕</div><h3>70 城房价指数</h3><p>查看国家统计局最新月份的新建商品住宅与二手住宅销售价格指数。</p><span class="card-link">查看真实数据 <b>→</b></span></a>
       <div class="feature-card"><div class="feature-icon violet">↗</div><h3>趋势分析</h3><p>为后续接入历史价格与图表分析预留空间。</p><span class="coming">后续完善</span></div>
       <div class="feature-card"><div class="feature-icon green">▤</div><h3>云端数据</h3><p>基于 ECS、Spring Boot 与 RDS 构建服务。</p><span class="coming">持续建设</span></div>
     </section>
-    <section class="bottom-cta"><div><span class="eyebrow">GET STARTED</span><h2>从一次查询开始</h2><p>注册账号后即可进入房价查询页面。</p></div><a class="button button-primary" href="/register.html">创建账号 <span>→</span></a></section>
-    <footer class="footer"><span>© 2026 巴南房价云监控 · 学习项目</span><span>Spring Boot · Alibaba Cloud</span></footer>
+    <section class="bottom-cta"><div><span class="eyebrow">GET STARTED</span><h2>从一次查询开始</h2><p>注册账号后即可进入房价查询页面。</p></div><a class="button button-primary" href="/cloud/house-price/register.html">创建账号 <span>→</span></a></section>
+    <footer class="footer"><span>© 2026 巴南房价云监控 · 云端实践项目</span><span><a href="/notes/cloud">云端专项</a> · Spring Boot · Alibaba Cloud</span></footer>
   </main>
   <script src="/js/auth.js"></script>
   <script>window.HousePriceAuth && HousePriceAuth.refreshHeader();</script>

@@ -1,0 +1,80 @@
+services:
+  app:
+    build:
+      context: .
+    image: houseprice:latest
+    container_name: houseprice-app
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    ports:
+      # 只绑定回环地址，外部只能经过 Nginx 访问，不能直连 8080
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      # 容器内必须监听 0.0.0.0
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      DB_URL: ${DB_URL:?请在 .env 中设置 DB_URL}
+      DB_USERNAME: ${DB_USERNAME:?请在 .env 中设置 DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
+      JPA_SHOW_SQL: "false"
+      # 直接暴露 8080 时为 none；前置可信 Nginx 后改为 native
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
+      TZ: Asia/Shanghai
+    healthcheck:
+      # 管理端口只在容器内监听，健康检查同时覆盖数据库和 Redis
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - houseprice-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: houseprice-redis
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
+      # redis-cli 通过该变量读取密码，避免密码出现在命令行参数中
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD" --maxmemory 96mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - houseprice-net
+
+volumes:
+  redis-data:
+
+networks:
+  houseprice-net:
+    driver: bridge
