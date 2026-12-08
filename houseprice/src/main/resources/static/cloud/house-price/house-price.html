@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>房价查询 - 巴南房价云监控</title><link rel="stylesheet" href="/css/app.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>房价查询 - 巴南房价云监控</title><link rel="stylesheet" href="app.css"></head>
 <body>
   <header class="topbar"><a class="brand" href="/cloud/house-price/index.html"><span class="brand-mark">房</span><span>巴南房价云监控</span></a><nav><a href="/cloud/house-price/index.html">首页</a><a href="/cloud/house-price/real-house-price.html">70 城指数</a><a class="active" href="/cloud/house-price/house-price.html">测试数据</a><a href="/notes/cloud">云端专项</a></nav><div class="top-actions"><a class="button button-ghost" href="/cloud/house-price/login.html" id="loginLink">登录</a><a class="button button-primary" href="/cloud/house-price/register.html" id="registerLink">免费注册</a><span id="userArea" class="user-area hidden"></span></div></header>
   <main class="container page-content">
@@ -12,7 +12,7 @@
       <div id="tableMessage" class="table-message hidden" role="status"></div>
     </section>
     <div class="notice"><span class="notice-icon">i</span><div><strong>关于数据</strong><p>当前页面展示后端 <code>/api/house-prices</code> 返回的本地演示数据。真实国家统计局 70 城房价指数请访问 <a class="source-link" href="/cloud/house-price/real-house-price.html">70 城指数</a>。</p></div></div>
-    <footer class="footer"><span>© 2026 巴南房价云监控 · 云端实践项目</span><span><a href="/notes/cloud">云端专项</a> · <a href="/cloud/house-price/index.html">返回 Demo 首页</a></span></footer>
+    <footer class="footer"><span>© 2026 巴南房价云监控 · 云端实践项目</span><span><a href="/notes/cloud">云端专项</a> · <a href="/cloud/house-price/index.html">返回 Demo 首页</a> · <a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener nofollow">粤ICP备2026200568号</a></span></footer>
   </main>
-  <script src="/js/auth.js"></script><script src="/js/house-price.js"></script><script>HousePriceAuth.refreshHeader();HousePricePage.init();</script>
+  <script src="auth.js"></script><script src="house-price.js"></script><script>HousePriceAuth.refreshHeader();HousePricePage.init();</script>
 </body></html>

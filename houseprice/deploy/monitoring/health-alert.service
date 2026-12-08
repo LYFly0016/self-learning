@@ -1,0 +1,11 @@
+[Unit]
+Description=Cloudfly site health check and alert
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=joker
+WorkingDirectory=/home/joker/linux-server-learning/houseprice
+EnvironmentFile=-/home/joker/linux-server-learning/houseprice/deploy/monitoring/alert.env
+ExecStart=/home/joker/linux-server-learning/houseprice/deploy/monitoring/health-alert.sh

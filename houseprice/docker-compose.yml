@@ -1,46 +1,69 @@
+x-app-common: &app-common
+  image: houseprice:latest
+  restart: unless-stopped
+  mem_limit: 768m
+  cpus: 1.0
+  environment: &app-environment
+    SERVER_ADDRESS: 0.0.0.0
+    SERVER_PORT: "8080"
+    DB_URL: ${DB_URL:?请在 .env 中设置 DB_URL}
+    DB_USERNAME: ${DB_USERNAME:?请在 .env 中设置 DB_USERNAME}
+    DB_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
+    DB_POOL_SIZE: "5"
+    REDIS_HOST: ${REDIS_HOST:-redis}
+    REDIS_PORT: ${REDIS_PORT:-6379}
+    REDIS_SSL: ${REDIS_SSL:-false}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
+    JPA_SHOW_SQL: "false"
+    # 直接暴露 8080 时为 none；前置可信 Nginx 后改为 native
+    FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
+    TZ: Asia/Shanghai
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+    start_period: 60s
+  depends_on:
+    redis:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  networks:
+    - houseprice-net
+
 services:
+  # 实例 1：保留固定容器名和镜像构建入口
   app:
+    <<: *app-common
+    container_name: houseprice-app
     build:
       context: .
-    image: houseprice:latest
-    container_name: houseprice-app
-    restart: unless-stopped
-    mem_limit: 768m
-    cpus: 1.0
-    ports:
-      # 只绑定回环地址，外部只能经过 Nginx 访问，不能直连 8080
-      - "127.0.0.1:${APP_PORT:-8080}:8080"
     environment:
-      # 容器内必须监听 0.0.0.0
-      SERVER_ADDRESS: 0.0.0.0
-      SERVER_PORT: "8080"
-      DB_URL: ${DB_URL:?请在 .env 中设置 DB_URL}
-      DB_USERNAME: ${DB_USERNAME:?请在 .env 中设置 DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
-      JPA_SHOW_SQL: "false"
-      # 直接暴露 8080 时为 none；前置可信 Nginx 后改为 native
-      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
-      TZ: Asia/Shanghai
-    healthcheck:
-      # 管理端口只在容器内监听，健康检查同时覆盖数据库和 Redis
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 60s
-    depends_on:
-      redis:
-        condition: service_healthy
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - houseprice-net
+      <<: *app-environment
+      INSTANCE_ID: app1
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+
+  # 实例 2、3：复用同一镜像，由 Nginx least_conn 分发
+  app2:
+    <<: *app-common
+    environment:
+      <<: *app-environment
+      INSTANCE_ID: app2
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  app3:
+    <<: *app-common
+    environment:
+      <<: *app-environment
+      INSTANCE_ID: app3
+    ports:
+      - "127.0.0.1:8082:8080"
 
   redis:
     image: redis:7-alpine

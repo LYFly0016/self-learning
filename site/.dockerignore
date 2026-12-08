@@ -1,0 +1,10 @@
+.git
+.gitignore
+.idea
+.vscode
+target/
+mvnw
+mvnw.cmd
+.mvn
+README.md
+*.log

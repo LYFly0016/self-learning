@@ -30,11 +30,6 @@ public class RedisService {
         this.redisTemplate = redisTemplate;
     }
 
-    public void set(String key, String value, long seconds) {
-        redisTemplate.opsForValue().set(
-                key, value, Duration.ofSeconds(seconds));
-    }
-
     public String get(String key) {
         return redisTemplate.opsForValue().get(key);
     }

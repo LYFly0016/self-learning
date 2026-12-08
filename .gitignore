@@ -1,5 +1,4 @@
-
-# ===== Local configuration and secrets =====
+# ===== 本地配置与密钥 =====
 **/application.properties
 **/application-*.properties
 !**/application-example.properties
@@ -13,53 +12,32 @@
 **/.env
 **/.env.*
 !**/.env.example
+**/alert.env
+**/alert.env.*
+!**/alert.env.example
 
-# ===== Backup files =====
-**/*.bak
-**/*.bak.*
-**/application.properties.bak*
+# 学习站主配置与测试配置不含密钥，随仓库发布
+!site/src/main/resources/application.properties
+!**/src/test/resources/application.properties
 
-# ===== Build and runtime files =====
+# ===== 备份文件 =====
+**/*.bak*
+
+# ===== 构建与运行时产物 =====
 **/target/
 **/build/
 **/logs/
 **/*.log
+**/.mvn/wrapper/maven-wrapper.jar
 
-# ===== IDE and OS files =====
-**/.idea/
-**/.vscode/
-**/.DS_Store
-
-# ===== Local configuration and secrets =====
-**/application.properties
-**/application-*.properties
-!**/application-example.properties
-!**/application-template.properties
-
-**/application.yml
-**/application-*.yml
-!**/application-example.yml
-
-**/application.yaml
-**/.env
-**/.env.*
-!**/.env.example
-
-# ===== Backup files =====
-**/*.bak
-**/*.bak.*
-**/application.properties.bak*
-
-# ===== Build and runtime files =====
-**/target/
-**/build/
-**/logs/
-**/*.log
-
-# ===== IDE and OS files =====
-**/.idea/
-**/.vscode/
-**/.DS_Store
-
-# Frontend backup files
+# 前端备份页面
 **/index_bak.html
+
+# ===== IDE 与操作系统文件 =====
+**/.idea/
+**/.vscode/
+**/.DS_Store
+
+# ===== 证书与私钥 =====
+**/*_nginx.zip
+**/*.key

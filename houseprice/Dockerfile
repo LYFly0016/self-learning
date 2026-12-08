@@ -10,6 +10,12 @@ RUN mvn -B -DskipTests dependency:go-offline
 
 # 再复制源码并打包
 COPY src ./src
+
+# 本地 application.properties 不进入构建上下文；
+# 使用不含密钥的模板作为容器默认配置，运行时由环境变量覆盖。
+RUN cp src/main/resources/application-example.properties \
+       src/main/resources/application.properties
+
 RUN mvn -B -DskipTests package
 
 # ---------- 运行阶段 ----------

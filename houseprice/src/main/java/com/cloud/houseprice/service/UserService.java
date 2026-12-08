@@ -10,7 +10,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -102,74 +101,7 @@ public class UserService {
         }
     }
 
-    public List<User> findAll() {
-        return userRepository.findAll();
-    }
-
     public User findById(Long id) {
         return userRepository.findById(id).orElse(null);
-    }
-
-    public User update(Long id, User user) {
-
-        User existing = userRepository.findById(id).orElse(null);
-
-        if (existing == null || user == null) {
-            return null;
-        }
-
-        if (user.getUsername() != null) {
-            String username = user.getUsername()
-                    .trim()
-                    .toLowerCase(Locale.ROOT);
-
-            if (!username.matches("[a-z0-9_]{3,50}")) {
-                throw new BusinessException(
-                        ErrorCode.BAD_REQUEST,
-                        "invalid username");
-            }
-
-            User another = userRepository.findByUsername(username)
-                    .orElse(null);
-
-            if (another != null
-                    && !another.getId().equals(existing.getId())) {
-                throw new BusinessException(
-                        ErrorCode.CONFLICT,
-                        "username already exists");
-            }
-
-            existing.setUsername(username);
-        }
-
-        existing.setNickname(user.getNickname());
-
-        if (user.getPasswordHash() != null
-                && !user.getPasswordHash().isBlank()) {
-
-            int passwordBytes = user.getPasswordHash()
-                    .getBytes(StandardCharsets.UTF_8).length;
-
-            if (passwordBytes < 8 || passwordBytes > 72) {
-                throw new BusinessException(
-                        ErrorCode.BAD_REQUEST,
-                        "password must be 8-72 UTF-8 bytes");
-            }
-
-            existing.setPasswordHash(
-                    passwordEncoder.encode(user.getPasswordHash())
-            );
-        }
-
-        return userRepository.save(existing);
-    }
-
-    public boolean delete(Long id) {
-        if (!userRepository.existsById(id)) {
-            return false;
-        }
-
-        userRepository.deleteById(id);
-        return true;
     }
 }

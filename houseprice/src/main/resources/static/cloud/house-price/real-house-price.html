@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>70 城房价指数 - 巴南房价云监控</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <header class="topbar">
@@ -52,10 +52,10 @@
         <p>数据来源：<a class="source-link" href="https://data.stats.gov.cn/" target="_blank" rel="noopener noreferrer">国家统计局</a>《70 个大中城市商品住宅销售价格变动情况》。页面展示的是价格指数，不是具体房源成交价或元/㎡。后端缓存 6 小时，并保留本地测试数据接口 <code>/api/house-prices</code>。</p>
       </div>
     </div>
-    <footer class="footer"><span>© 2026 巴南房价云监控 · 云端实践项目</span><span><a href="/notes/cloud">云端专项</a> · <a href="/cloud/house-price/index.html">返回 Demo 首页</a></span></footer>
+    <footer class="footer"><span>© 2026 巴南房价云监控 · 云端实践项目</span><span><a href="/notes/cloud">云端专项</a> · <a href="/cloud/house-price/index.html">返回 Demo 首页</a> · <a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener nofollow">粤ICP备2026200568号</a></span></footer>
   </main>
-  <script src="/js/auth.js"></script>
-  <script src="/js/real-house-price.js"></script>
+  <script src="auth.js"></script>
+  <script src="real-house-price.js"></script>
   <script>HousePriceAuth.refreshHeader(); RealHousePricePage.init();</script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+services:
+  site:
+    build:
+      context: .
+    image: cloudfly-site:latest
+    container_name: cloudfly-site
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8090"
+      MANAGEMENT_PORT: "8091"
+      MANAGEMENT_ADDRESS: 0.0.0.0
+      FORWARD_HEADERS_STRATEGY: native
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8091/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - cloudfly-site-net
+
+networks:
+  cloudfly-site-net:
+    driver: bridge

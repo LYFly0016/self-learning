@@ -1,13 +1,21 @@
 # Docker 云容器部署说明
 
-## 1. 本次改动
+> **2026-12-08 拆分说明**：个人学习站已从 `houseprice` 拆分为独立项目
+> [`../site/`](../site/README.md)，默认监听 `127.0.0.1:8090`，不依赖 MySQL/Redis。
+> 本文档主要描述房价 Demo 的部署；统一 Nginx 入口见
+> [`../deploy/nginx/cloudfly.conf`](../deploy/nginx/cloudfly.conf)，
+> 安装脚本为 [`../deploy/setup-nginx-https.sh`](../deploy/setup-nginx-https.sh)。
 
-- `server.address` 支持 `SERVER_ADDRESS` 环境变量；Dockerfile 和 compose 中设置为 `0.0.0.0`。
-  容器内监听 `127.0.0.1` 时，即使做了端口映射也无法从容器外访问。
-- 数据库、Redis 连接信息全部支持环境变量覆盖。
-- `Dockerfile` 改为多阶段构建：在镜像内完成 Maven 打包，云上 / CI 构建不再要求宿主机先执行 `mvn package`。
-- 新增 `docker-compose.yml`：同时启动应用和 Redis，替代原来 `localhost` 上的 Redis。
-- 新增 `.env.example`；真实密码放在 `.env` 中，`.env` 已加入 `.gitignore`。
+## 1. 部署方式概览
+
+| 方式 | 适用场景 | 入口 |
+| --- | --- | --- |
+| Docker Compose | 推荐；一次启动 `app` / `app2` / `app3` 与 Redis | 第 2 节 |
+| 只运行应用容器 | MySQL / Redis 已在云上可用 | 第 3 节 |
+
+两种方式都只把应用发布到 `127.0.0.1`，公网流量必须经过统一 Nginx。
+镜像由 `houseprice/Dockerfile` 多阶段构建，数据库与 Redis 连接全部支持
+环境变量覆盖；真实密码放在 `.env` 中，`.env` 已被 `.gitignore` 忽略。
 
 ## 2. 方式一：docker compose（推荐）
 
@@ -22,8 +30,9 @@ docker compose ps
 docker compose logs -f app
 ```
 
-> compose 已将应用端口绑定到 `127.0.0.1:8080`，外部无法直连。
-> 对外访问请按第 7 节配置 Nginx，然后使用 `https://<公网IP>/`。
+> compose 将三个实例绑定到 `127.0.0.1:8080-8082`，外部无法直连。
+> 对外访问请按第 7 节配置 Nginx，然后使用
+> `https://<域名>/cloud/house-price/`。
 
 常用命令：
 
@@ -65,7 +74,7 @@ docker run -d --name houseprice \
   --restart unless-stopped \
   -p 8080:8080 \
   -e SERVER_ADDRESS=0.0.0.0 \
-  -e DB_URL='jdbc:mysql://<RDS地址>:3306/week3_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai' \
+  -e DB_URL='jdbc:mysql://<RDS地址>:3306/cloud_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai' \
   -e DB_USERNAME='dev' \
   -e DB_PASSWORD='<数据库密码>' \
   -e REDIS_HOST='<Redis地址>' \
@@ -96,9 +105,11 @@ docker run -d --name houseprice \
 | `DB_URL` | 否 | 项目内 RDS 地址 | JDBC 连接串 |
 | `DB_USERNAME` | 否 | `dev` | 数据库用户名 |
 | `DB_PASSWORD` | **是** | 无 | 数据库密码 |
-| `REDIS_HOST` | 否 | `localhost` | Redis 地址；compose 中为 `redis` |
+| `DB_POOL_SIZE` | 否 | `5` | 每个应用的 Hikari 连接池上限 |
+| `REDIS_HOST` | 否 | compose `redis`；本地 `localhost` | Redis 地址；可改为云 Redis 内网地址 |
 | `REDIS_PORT` | 否 | `6379` | Redis 端口 |
 | `REDIS_PASSWORD` | **是** | 无 | Redis 密码 |
+| `REDIS_SSL` | 否 | `false` | 云 Redis 使用 TLS 时设为 `true` |
 | `JPA_SHOW_SQL` | 否 | `true` | 生产建议 `false` |
 | `APP_PORT` | 否 | `8080` | compose 映射到宿主机的端口 |
 | `MANAGEMENT_PORT` | 否 | `8081` | Actuator 管理端口，仅容器内回环，不对外发布 |
@@ -106,7 +117,8 @@ docker run -d --name houseprice \
 
 ## 5. 上云检查清单
 
-- [ ] 云服务器安全组只放行 `80`、`443`；不要对公网放行 `8080`（应用只监听 `127.0.0.1`）。
+- [ ] 云服务器安全组只放行 `80`、`443`；不要对公网放行 `8080-8082`、`8090`
+      （两个应用只监听 `127.0.0.1`）。
 - [ ] 云服务器本机防火墙也要放行 `80`、`443`：
       `sudo ufw allow 80/tcp`、`sudo ufw allow 443/tcp`。
       阿里云安全组和 ufw 是两层防火墙，只开一层公网仍然会连接超时。
@@ -115,7 +127,7 @@ docker run -d --name houseprice \
 - [ ] 密码通过环境变量或平台密钥管理注入，不要写进 Dockerfile 或提交到 Git。
 - [ ] 生产环境建议前置 Nginx 并配置 HTTPS。应用默认 `FORWARD_HEADERS_STRATEGY=none`，
       不会信任客户端伪造的 `X-Forwarded-For`；接入可信 Nginx 后改为 `native`，并：
-      - 只把应用端口绑定到 `127.0.0.1` 或私有网络，安全组不直接放行 8080；
+      - 只把应用端口绑定到 `127.0.0.1` 或私有网络，安全组不直接放行应用端口；
       - Nginx 使用 `proxy_set_header X-Forwarded-For $remote_addr;` 覆盖客户端传入值；
       - 传递 `X-Forwarded-Proto $scheme`，登录 Cookie 才会带 `Secure`。
 - [ ] 容器时区已设置为 `Asia/Shanghai`，JVM 也会使用东八区。
@@ -129,7 +141,8 @@ docker run -d --name houseprice \
 单容器部署时 `localhost` 指的是容器自身。把 `REDIS_HOST` 改为 Redis 容器名、宿主机地址或云 Redis 地址。
 
 **公网 IP:8080 无法访问**
-这是预期行为：应用只监听 `127.0.0.1:8080`，外部必须经过 Nginx。请使用 `https://<公网IP>/`，并确认安全组放行 80/443。
+这是预期行为：应用只监听 `127.0.0.1:8080`，外部必须经过 Nginx。请使用
+`https://<域名>/cloud/house-price/`，并确认安全组放行 80/443。
 
 **安全组已放行 443，但公网 HTTPS 仍然超时**
 检查本机 ufw：`sudo ufw status verbose`，执行 `sudo ufw allow 443/tcp`。
@@ -140,49 +153,54 @@ docker run -d --name houseprice \
 
 ## 7. Nginx + HTTPS
 
-应用配置为 `FORWARD_HEADERS_STRATEGY=native`，只监听 `127.0.0.1:8080`；
-Nginx 终止 TLS 并覆盖 `X-Forwarded-For`，应用限流使用真实客户端 IP。
+应用只监听 `127.0.0.1:8080-8082`；前置统一 Nginx 时在 `.env` 设置
+`FORWARD_HEADERS_STRATEGY=native`。Nginx 终止 TLS 并覆盖 `X-Forwarded-For`，
+应用限流使用真实客户端 IP。
 
-仓库内已提供：
+拆分后推荐使用仓库根目录的统一入口：
 
-- `deploy/nginx/houseprice.conf`：80 跳转 443，443 反向代理到应用；
-- `deploy/setup-nginx-https.sh`：生成自签证书、安装配置并重载 Nginx。
+- `deploy/nginx/cloudfly.conf`：80 跳转 443，按路径分发到学习站和房价 Demo；
+- `deploy/nginx/snippets/`：公共路径分流与 server 配置；
+- `deploy/setup-nginx-https.sh`：检查域名证书、安装统一配置并重载 Nginx。
 
-执行：
+当前已接入两个域名，各自使用独立的 Nginx 证书：
+
+| 域名 | 证书目录 |
+| --- | --- |
+| `cloudfly-dev.cn`、`www.cloudfly-dev.cn` | `/etc/ssl/cloudfly/cloudfly-dev.cn/` |
+| `cloudfly-dev.com`、`www.cloudfly-dev.com` | `/etc/ssl/cloudfly/cloudfly-dev.com/` |
+| `47.119.118.213` | `/etc/ssl/cloudfly/`（自签，default_server 回退） |
+
+证书安装、DNS、验证和续期步骤见
+[`deploy/README.md`](../deploy/README.md)。
+
+安装配置：
 
 ```bash
-cd /home/joker/linux-server-learning/houseprice
+cd /home/joker/linux-server-learning
 sudo bash deploy/setup-nginx-https.sh
 ```
 
-然后：
-
-1. 阿里云安全组放行 `80`、`443`，关闭 `8080` 公网入方向；
-2. 访问 `https://47.119.118.213/`；
-3. 浏览器会提示自签证书不受信任，手动信任或使用 `curl -k` 测试。
+Demo 不再维护独立的 Nginx 配置，统一入口是唯一配置来源；旧的
+`sites-enabled/houseprice*` 会由安装脚本移出，避免 `default_server` 冲突。
 
 验证：
 
 ```bash
-curl -kI https://47.119.118.213/
-curl -k https://47.119.118.213/api/house-prices
-curl -I http://47.119.118.213/          # 应返回 301
+for host in cloudfly-dev.cn cloudfly-dev.com; do
+  curl -sI "https://$host/" | head -1
+  curl -s "https://$host/" | grep -o '粤ICP备2026200568号'
+done
+curl -sI https://cloudfly-dev.cn/cloud/house-price/index.html | head -1
+curl -kI https://47.119.118.213/        # IP 回退，自签证书
 ```
-
-后续有域名时，把域名 A 记录解析到该公网 IP，然后使用 Certbot 申请 Let's Encrypt 证书：
-
-```bash
-sudo certbot --nginx -d your.domain.com
-```
-
-并将 `deploy/nginx/houseprice.conf` 中 `server_name` 与证书路径同步更新。
 
 ## 8. 真实房价数据（国家统计局）
 
 页面：
 
-- 真实数据：`https://<公网IP>/real-house-price.html`（需登录）
-- 测试数据：`https://<公网IP>/house-price.html`（保留，接口仍为 `/api/house-prices`）
+- 真实数据：`https://<域名>/cloud/house-price/real-house-price.html`（需登录）
+- 测试数据：`https://<域名>/cloud/house-price/house-price.html`（接口 `/api/house-prices`）
 
 真实数据接口：
 
@@ -296,65 +314,43 @@ docker compose up -d --no-build
 如果出现 OOM，JVM 会因 `ExitOnOutOfMemoryError` 退出，`restart: unless-stopped`
 会自动拉起；同时应结合监控告警排查内存是否设置过小。
 
-## 10. 个人学习站与 Markdown 笔记
+## 10. 分布式与负载均衡
 
-站点根路径现在是个人学习站 **Cloudfly学习总结**，云端 Demo 已移到
-`/cloud/house-price/` 下。
+当前部署已扩展为 3 个应用实例（`app` / `app2` / `app3`），共享 Redis 和 RDS，
+由 Nginx `least_conn` 做负载均衡；应用无状态，Session 和限流都在 Redis 中。
 
-页面结构：
+完整设计、故障演练和压测结果见 [DISTRIBUTED.md](DISTRIBUTED.md)。
 
-| 路径 | 内容 |
-| --- | --- |
-| `/` | 首页：学习方向、最近笔记、云端项目、关于 |
-| `/notes/android` | 安卓 Framework 学习板块 |
-| `/notes/ai` | AI 学习板块 |
-| `/notes/cloud` | 云端开发板块 |
-| `/notes/others` | 其他学习与工具 |
-| `/notes/{section}/{slug}` | Markdown 文章页 |
-| `/cloud/house-price/` | 房价数据 Demo |
-| `/cloud/house-price/real-house-price.html` | 真实房价指数页面 |
-
-旧地址 `/house-price.html`、`/real-house-price.html`、`/login.html`、`/register.html`
-会 302 到新路径，避免旧书签失效。
-
-### 新增一篇笔记
-
-在 `src/main/resources/notes/{section}/{slug}.md` 新建文件，`section` 只能是
-`android` / `ai` / `cloud` / `others`：
-
-```markdown
----
-title: 文章标题
-date: 2026-12-01
-summary: 一句话摘要
-tags: android,framework
----
-
-正文 Markdown。
-```
-
-- `{slug}` 就是文章 URL 的最后一段，建议只使用字母、数字、短横线和下划线；
-- 应用启动时扫描 Markdown，渲染为 HTML，并按日期倒序展示；
-- 首页“最近更新”自动取最新 4 篇；
-- 新增文章后需要重新打包并部署应用；
-- 板块名称、描述和学习方向在 `SiteSections.java` 中维护。
-
-### 重新发布
+统一 Nginx upstream 配置见仓库根目录 `deploy/nginx/cloudfly.conf`，
+安装或更新：
 
 ```bash
-cd /home/joker/linux-server-learning/houseprice
-bash ./mvnw -B -DskipTests package
-
-# 当前服务器使用了本地基础镜像的临时构建方式
-cp target/houseprice-0.0.1-SNAPSHOT.jar /tmp/hp-image-build/app.jar
-docker build -t houseprice:latest /tmp/hp-image-build
-docker compose up -d --no-build --force-recreate app
+cd /home/joker/linux-server-learning
+sudo bash deploy/setup-nginx-https.sh
 ```
 
-接入 CI/CD 后，可以改成在 GitHub Actions 构建并推送到 ACR，ECS 只负责拉取镜像。
+压测：
 
-### 简历使用提示
+```bash
+python3 scripts/load_test.py --base https://127.0.0.1 \
+  --requests 600 --concurrency 60
+```
 
-当前站点通过 `https://47.119.118.213/` + 自签证书访问，浏览器会提示证书不受信任。
-正式写进简历前，建议购买域名并解析到该 EIP，再用 Let's Encrypt 申请正式证书；
-Nginx 的 `server_name`、证书路径和页面中的站点信息同步更新即可。
+## 11. 监控、CI/CD 与备份
+
+- **应用指标**：Actuator 管理端口 8081 只在 Docker 内网监听，
+  提供 `/actuator/health`、`/actuator/metrics`、`/actuator/prometheus`；
+- **轻量告警**：
+  [deploy/monitoring/health-alert.sh](deploy/monitoring/health-alert.sh)
+  检查容器健康、公网 HTTPS、磁盘和内存，状态变化时发送钉钉/自定义 webhook；
+  安装 systemd timer 的步骤见
+  [deploy/monitoring/README.md](deploy/monitoring/README.md)；
+- **CI/CD**：GitHub Actions workflow 位于仓库根目录
+  `.github/workflows/deploy.yml`，流程为 Maven 编译 -> 构建 Dockerfile ->
+  推送 ACR -> SSH 到 ECS 滚动重建三实例；配置说明见 [CI_CD.md](CI_CD.md)；
+- **Redis 备份/恢复**：`scripts/redis_backup.sh` 备份 RDB，
+  默认保留 14 份，可上传 OSS；恢复演练和 RDS 恢复步骤见
+  [deploy/backup/README.md](deploy/backup/README.md)；
+- **云 Redis**：生产建议使用阿里云 Redis 多可用区实例，在 `.env` 设置
+  `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`REDIS_SSL=true`；
+  本机单容器 Redis 只适合演示。

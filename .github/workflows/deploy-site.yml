@@ -1,0 +1,107 @@
+name: Deploy cloudfly-site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/deploy-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudfly-site-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/cloudfly-site
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: site/pom.xml
+
+      - name: Compile
+        working-directory: site
+        run: bash ./mvnw -B -DskipTests package
+
+      - name: Login to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./site
+          file: ./site/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+
+      - name: Deploy on ECS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          fingerprint: ${{ secrets.ECS_HOST_FINGERPRINT }}
+          script_stop: true
+          script: |
+            set -Eeuo pipefail
+
+            cd "${{ secrets.SITE_DEPLOY_PATH }}"
+
+            echo "${{ secrets.ACR_PASSWORD }}" \
+              | docker login "${{ secrets.ACR_REGISTRY }}" \
+                  -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+
+            docker pull "${{ env.IMAGE }}:${{ github.sha }}"
+            docker tag "${{ env.IMAGE }}:${{ github.sha }}" cloudfly-site:latest
+
+            docker compose up -d --no-build --force-recreate site
+
+            status=""
+            for i in $(seq 1 30); do
+              status="$(docker compose ps -q site \
+                | xargs -r docker inspect -f \
+                  '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}')"
+              if [ "$status" = "healthy" ]; then
+                break
+              fi
+              sleep 2
+            done
+
+            if [ "$status" != "healthy" ]; then
+              echo "site did not become healthy" >&2
+              docker compose logs --tail=50 site >&2 || true
+              exit 1
+            fi
+
+            docker compose ps
+
+            for i in $(seq 1 15); do
+              if curl -fsS --max-time 5 http://127.0.0.1:8090/ >/dev/null; then
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "site health check failed after deploy" >&2
+            exit 1

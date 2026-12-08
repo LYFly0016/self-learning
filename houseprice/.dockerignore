@@ -5,12 +5,11 @@
 .vscode
 .env
 .env.*
+# 生产配置由 Dockerfile 从 application-example.properties 生成
+src/main/resources/application.properties
 target/
-start.sh
 mvnw
 mvnw.cmd
 .mvn
-HELP.md
-*.bak
-*.bak.*
+*.bak*
 *.log

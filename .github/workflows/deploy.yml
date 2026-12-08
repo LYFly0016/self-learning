@@ -1,0 +1,112 @@
+name: Deploy houseprice
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'houseprice/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: houseprice-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/houseprice
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: houseprice/pom.xml
+
+      - name: Compile
+        working-directory: houseprice
+        run: bash ./mvnw -B -DskipTests package
+
+      - name: Login to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./houseprice
+          file: ./houseprice/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+
+      - name: Deploy on ECS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          fingerprint: ${{ secrets.ECS_HOST_FINGERPRINT }}
+          script_stop: true
+          script: |
+            set -Eeuo pipefail
+
+            cd "${{ secrets.ECS_DEPLOY_PATH }}"
+
+            echo "${{ secrets.ACR_PASSWORD }}" \
+              | docker login "${{ secrets.ACR_REGISTRY }}" \
+                  -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+
+            docker pull "${{ env.IMAGE }}:${{ github.sha }}"
+            docker tag "${{ env.IMAGE }}:${{ github.sha }}" houseprice:latest
+
+            # 滚动重建：一次只替换一个实例，另外两个继续由 Nginx 提供服务
+            for service in app app2 app3; do
+              docker compose up -d --no-build --force-recreate "$service"
+
+              status=""
+              for i in $(seq 1 30); do
+                status="$(docker compose ps -q "$service" \
+                  | xargs -r docker inspect -f \
+                    '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}')"
+                if [ "$status" = "healthy" ]; then
+                  break
+                fi
+                sleep 2
+              done
+
+              if [ "$status" != "healthy" ]; then
+                echo "$service did not become healthy" >&2
+                docker compose logs --tail=50 "$service" >&2 || true
+                exit 1
+              fi
+            done
+
+            docker compose ps
+
+            # 根路径由学习站提供，这里验证 Demo 自己的静态页面
+            for i in $(seq 1 30); do
+              if curl -ksf --max-time 5 \
+                https://127.0.0.1/cloud/house-price/index.html >/dev/null; then
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "health check failed after deploy" >&2
+            exit 1
