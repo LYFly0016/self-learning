@@ -22,7 +22,7 @@ public class SiteProfile {
     }
 
     public String getGithub() {
-        return "https://github.com/LYFly0016";
+        return "https://github.com/LYFly0016/self-learning";
     }
 
     public String getTagline() {
