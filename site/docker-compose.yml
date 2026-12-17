@@ -6,7 +6,7 @@ services:
     container_name: cloudfly-site
     restart: unless-stopped
     mem_limit: 384m
-    cpus: 0.5
+    cpus: 1.0
     environment:
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: "8090"
@@ -18,10 +18,10 @@ services:
       - "127.0.0.1:8090:8090"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8091/actuator/health"]
-      interval: 30s
+      interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 30s
+      retries: 6
+      start_period: 90s
     logging:
       driver: json-file
       options:
