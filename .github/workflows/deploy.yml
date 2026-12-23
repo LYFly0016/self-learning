@@ -80,7 +80,7 @@ jobs:
               docker compose up -d --no-build --force-recreate "$service"
 
               status=""
-              for i in $(seq 1 30); do
+              for i in $(seq 1 120); do
                 status="$(docker compose ps -q "$service" \
                   | xargs -r docker inspect -f \
                     '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}')"
