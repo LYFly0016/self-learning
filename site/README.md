@@ -156,7 +156,7 @@ GitHub Actions workflow：
 
 ## 10. 备案号
 
-页脚统一展示：
+页脚统一展示 ICP 备案号：
 
 ```text
 粤ICP备2026200568号
@@ -164,9 +164,17 @@ GitHub Actions workflow：
 
 链接指向工信部备案查询：<https://beian.miit.gov.cn/>。
 
-备案号在 `SiteProfile#getIcp()` 中维护，由 `SiteModelAdvice` 注入模板，
-最终渲染在 `templates/fragments/site.html` 的页脚。房价 Demo 的静态页面
-页脚也展示同一备案号。
+公安联网备案按访问域名分别展示，并带公安备案图标（`static/beian.png`）：
+
+| 域名 | 公安备案号 | 查询链接 code |
+| --- | --- | --- |
+| `cloudfly-dev.cn` | `粤公网安备44030002021683号` | `44030002021683` |
+| `cloudfly-dev.com` | `粤公网安备44030002021684号` | `44030002021684` |
+
+备案号在 `SiteProfile` 中维护：`getIcp()` 返回 ICP 备案号，
+`getMpsCode/getMpsNumber/getMpsUrl(host)` 根据请求 Host 返回对应域名的公安备案信息；
+`SiteModelAdvice` 注入模板，最终渲染在 `templates/fragments/site.html` 的页脚。
+房价 Demo 的静态页面页脚也展示同一备案号，并通过页面脚本 `beian.js` 按域名切换公安备案号。
 
 ## 11. 相关文档
 

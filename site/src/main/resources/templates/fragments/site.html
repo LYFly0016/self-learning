@@ -47,6 +47,10 @@
       © <span th:text="${currentYear}">2026</span> Cloudfly学习总结 · Built with Spring Boot
       · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener nofollow"
            th:text="${icp}">粤ICP备2026200568号</a>
+      · <a class="mps-link" th:href="${mpsUrl}" target="_blank" rel="noreferrer">
+          <img src="/beian.png" alt="" width="14" height="16">
+          <span th:text="${mpsNumber}">粤公网安备44030002021683号</span>
+        </a>
     </div>
   </div>
 </footer>

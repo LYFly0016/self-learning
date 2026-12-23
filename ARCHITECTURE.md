@@ -56,7 +56,7 @@
 - 本地 MySQL 演示房价数据查询。
 - 国家统计局 70 城住宅销售价格指数查询，带内存缓存与上游故障降级。
 - 个人学习站：独立 `site/` 应用，Thymeleaf + Markdown 自动加载渲染，无数据库/Redis 依赖。
-- 页脚展示备案号 `粤ICP备2026200568号`（学习站与 Demo 页面）。
+- 页脚展示 ICP 备案号 `粤ICP备2026200568号` 与按域名区分的公安联网备案号（学习站与 Demo 页面）。
 - 统一错误码与统一 JSON 错误响应（Demo）。
 - Demo Docker 三实例 + 学习站单实例，统一 Nginx 入口与 `least_conn` 负载均衡。
 - 两个应用的 Actuator 健康检查、Prometheus 指标（Demo）、轻量告警脚本。
@@ -858,7 +858,7 @@ getLatest(city)
 | 不依赖 | JPA、MySQL、Redis、Spring Security |
 | 容器 | `cloudfly-site`，见 [`site/docker-compose.yml`](site/docker-compose.yml) |
 | 发布 | [`.github/workflows/deploy-site.yml`](.github/workflows/deploy-site.yml) |
-| 备案号 | `粤ICP备2026200568号`，由 `SiteProfile#getIcp()` 提供，页脚统一展示 |
+| 备案号 | ICP：`粤ICP备2026200568号`；公安联网备案按 Host 区分（.cn `44030002021683` / .com `44030002021684`），由 `SiteProfile` 提供 |
 
 #### 职责
 
@@ -964,9 +964,9 @@ tags: linux,ssh
 - `templates/notes/section.html`：板块页，左侧笔记列表 + 右侧学习路线/Demo 侧栏。
 - `templates/notes/article.html`：文章页，面包屑 + 标题 + `th:utext` 渲染的 HTML 正文。
 - `SiteModelAdvice` 只对 `HomeController` 和 `NoteController` 注入：
-  - `siteName`、`nickname`、`email`、`github`、`tagline`、`icp`、`currentYear`。
+  - `siteName`、`nickname`、`email`、`github`、`tagline`、`icp`、`mpsUrl`、`mpsNumber`、`currentYear`。
 - `SiteProfile` 的值是硬编码的展示信息，修改站点名称/联系方式/备案号需要改 Java 源码并重新打包。
-- 页脚 `templates/fragments/site.html` 展示「粤ICP备2026200568号」，链接到工信部备案查询。
+- 页脚 `templates/fragments/site.html` 展示「粤ICP备2026200568号」与按域名区分的公安联网备案号及图标，分别链接到工信部、公安备案查询。
 
 #### 当前笔记数量
 
@@ -1044,7 +1044,7 @@ site/src/main/resources/
     └── robots.txt
 ```
 
-学习站和 Demo 的页脚都展示备案号 `粤ICP备2026200568号`。
+学习站和 Demo 的页脚都展示 ICP 备案号 `粤ICP备2026200568号` 与按域名区分的公安联网备案号（带备案图标）。
 
 #### 页面说明
 

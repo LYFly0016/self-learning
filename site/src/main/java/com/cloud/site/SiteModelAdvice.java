@@ -1,5 +1,6 @@
 package com.cloud.site;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -22,13 +23,27 @@ public class SiteModelAdvice {
     }
 
     @ModelAttribute
-    public void addSiteAttributes(Model model) {
+    public void addSiteAttributes(Model model, HttpServletRequest request) {
         model.addAttribute("siteName", profile.getSiteName());
         model.addAttribute("nickname", profile.getNickname());
         model.addAttribute("email", profile.getEmail());
         model.addAttribute("github", profile.getGithub());
         model.addAttribute("tagline", profile.getTagline());
         model.addAttribute("icp", profile.getIcp());
+        String host = resolveHost(request);
+        model.addAttribute("mpsUrl", profile.getMpsUrl(host));
+        model.addAttribute("mpsNumber", profile.getMpsNumber(host));
         model.addAttribute("currentYear", Year.now().getValue());
+    }
+
+    private String resolveHost(HttpServletRequest request) {
+        String host = request.getHeader("Host");
+        if (host == null || host.isBlank()) {
+            host = request.getHeader("X-Forwarded-Host");
+        }
+        if (host == null || host.isBlank()) {
+            host = request.getServerName();
+        }
+        return host;
     }
 }
